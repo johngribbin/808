@@ -133,6 +133,7 @@ export function createFxBus(ctx, { withAnalyser = true } = {}) {
   masterGain.gain.setValueAtTime(0.92, ctx.currentTime);
 
   let analyser = null;
+  let mediaDest = null;
   mixBus.connect(tapeDrive);
   tapeDrive.connect(tapeWarmLp);
   tapeWarmLp.connect(tapeWowDelay);
@@ -147,6 +148,10 @@ export function createFxBus(ctx, { withAnalyser = true } = {}) {
     analyser.smoothingTimeConstant = 0.82;
     masterGain.connect(analyser);
     analyser.connect(ctx.destination);
+    if (typeof ctx.createMediaStreamDestination === 'function') {
+      mediaDest = ctx.createMediaStreamDestination();
+      masterGain.connect(mediaDest);
+    }
   } else {
     masterGain.connect(ctx.destination);
   }
@@ -223,6 +228,7 @@ export function createFxBus(ctx, { withAnalyser = true } = {}) {
     delayInput,
     reverbInput,
     analyser,
+    mediaDest,
     updateFx
   };
 }

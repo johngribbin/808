@@ -89,6 +89,11 @@ export class StudioEngine {
     return this.fx ? this.fx.analyser : null;
   }
 
+  getAudioStream() {
+    this.ensureContext();
+    return this.fx?.mediaDest?.stream || null;
+  }
+
   syncFx() {
     if (!this.ctx || !this.fx) return;
     const st = this.getState();

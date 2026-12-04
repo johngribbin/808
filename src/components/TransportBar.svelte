@@ -13,6 +13,8 @@
     midiStatus = '',
     shareFeedback = '',
     exporting = false,
+    recordingVideo = false,
+    recTimeLabel = '00:00',
     getAnalyser,
     onTogglePlay,
     onStop,
@@ -24,6 +26,7 @@
     onNudge,
     onShare,
     onExportWav,
+    onToggleRecVideo,
     onOpenGuide
   } = $props();
 
@@ -177,6 +180,15 @@
         title="Render high-quality stereo WAV file"
       >
         {exporting ? 'RENDER…' : 'WAV ↓'}
+      </button>
+      <button
+        class="pill-btn rec-vid-btn"
+        class:active-red={recordingVideo}
+        onclick={onToggleRecVideo}
+        type="button"
+        title="Record live tab video + direct stereo studio audio (zero mic noise)"
+      >
+        {recordingVideo ? `■ ${recTimeLabel}` : '● REC VID'}
       </button>
       <button
         class="pill-btn guide-btn"
@@ -409,6 +421,11 @@
   .wav-btn {
     border-color: rgba(200, 255, 0, 0.4);
     color: var(--c-acid);
+  }
+
+  .rec-vid-btn {
+    border-color: rgba(255, 59, 48, 0.45);
+    color: #ff6961;
   }
 
   .midi-pill {

@@ -65,7 +65,18 @@
   let midiStatus = $state('');
   let shareFeedback = $state('');
   let exporting = $state(false);
+  let recordingVideo = $state(false);
+  let recSeconds = $state(0);
   let guideOpen = $state(false);
+
+  let mediaRecorder = null;
+  let displayStream = null;
+  let recChunks = [];
+  let recTimerId = null;
+
+  let recTimeLabel = $derived(
+    `${String(Math.floor(recSeconds / 60)).padStart(2, '0')}:${String(recSeconds % 60).padStart(2, '0')}`
+  );
 
   // Responsive workspace tab ('easy' normie mode, 'all' pro studio, or focused machine)
   let viewTab = $state('easy'); // 'easy' | 'all' | '808' | '303' | 'juno' | 'dj'
@@ -250,6 +261,89 @@
     }
   }
 
+  function stopVideoRecording() {
+    if (recTimerId) {
+      clearInterval(recTimerId);
+      recTimerId = null;
+    }
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+    }
+    if (displayStream) {
+      for (const track of displayStream.getTracks()) track.stop();
+      displayStream = null;
+    }
+    recordingVideo = false;
+  }
+
+  async function handleToggleRecVideo() {
+    if (recordingVideo) {
+      stopVideoRecording();
+      return;
+    }
+    try {
+      const audioStream = engine.getAudioStream();
+      displayStream = await navigator.mediaDevices.getDisplayMedia({
+        video: {
+          frameRate: { ideal: 30, max: 30 },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: false,
+        preferCurrentTab: true
+      });
+
+      const videoTrack = displayStream.getVideoTracks()[0];
+      videoTrack.onended = () => stopVideoRecording();
+
+      const combined = new MediaStream([
+        videoTrack,
+        ...(audioStream ? audioStream.getAudioTracks() : [])
+      ]);
+
+      const candidates = [
+        { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+        { mime: 'video/mp4', ext: 'mp4' },
+        { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+        { mime: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+        { mime: 'video/webm', ext: 'webm' }
+      ];
+      const chosen = candidates.find((c) => MediaRecorder.isTypeSupported(c.mime)) || { mime: '', ext: 'webm' };
+
+      recChunks = [];
+      mediaRecorder = new MediaRecorder(combined, {
+        ...(chosen.mime ? { mimeType: chosen.mime } : {}),
+        videoBitsPerSecond: 1_100_000,
+        audioBitsPerSecond: 128_000
+      });
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recChunks, { type: chosen.mime || 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `808-studio-live-${activePresetId}-${bpm}bpm.${chosen.ext}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        recChunks = [];
+      };
+
+      recSeconds = 0;
+      recordingVideo = true;
+      mediaRecorder.start(500);
+      recTimerId = setInterval(() => {
+        recSeconds++;
+      }, 1000);
+    } catch (err) {
+      console.warn('Video recording cancelled or unsupported:', err);
+      stopVideoRecording();
+    }
+  }
+
   // QWERTY Jam Keys + Spacebar transport + Web MIDI auto-connect + Hash restore
   onMount(() => {
     // Keep Easy Vibe Mode welcoming on first open for both desktop & mobile
@@ -334,6 +428,8 @@
     {midiStatus}
     {shareFeedback}
     {exporting}
+    {recordingVideo}
+    {recTimeLabel}
     getAnalyser={() => engine.getAnalyser()}
     onTogglePlay={togglePlay}
     onStop={stopTransport}
@@ -345,6 +441,7 @@
     onNudge={(delta) => engine.setPerf('nudgeBpm', delta)}
     onShare={handleShare}
     onExportWav={handleExportWav}
+    onToggleRecVideo={handleToggleRecVideo}
     onOpenGuide={() => (guideOpen = true)}
   />
 
