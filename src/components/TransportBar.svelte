@@ -211,8 +211,8 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 10px 14px;
-    padding: 10px 16px;
+    gap: 8px 10px;
+    padding: 8px 14px;
     background: rgba(9, 11, 18, 0.9);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -403,7 +403,7 @@
   }
 
   .preset-select {
-    max-width: 220px;
+    max-width: 196px;
     height: 30px;
     white-space: nowrap;
     overflow: hidden;

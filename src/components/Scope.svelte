@@ -112,8 +112,8 @@
 <style>
   .scope-shell {
     position: relative;
-    width: 148px;
-    height: 38px;
+    width: 118px;
+    height: 34px;
     padding: 0;
     border-radius: 8px;
     overflow: hidden;

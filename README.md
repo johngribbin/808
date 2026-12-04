@@ -14,7 +14,7 @@ A futuristic, zero-dependency **1980–84 analog groovebox & evolving live DJ wo
 - **100% Synthesized Pure Web Audio Engine** — No external audio libraries and zero WAV downloads. Every drum hit, acid/Moog filter sweep, stereo chorus modulation, tape wow & flutter pitch drift, ping-pong delay, and plate reverb impulse is synthesized live in real time.
 - **The 1980–84 Roland Golden Triad** — **TR-808** Rhythm Composer + **TB-303** Acid / Warm Moog (`TRI`) Bass Line + **Juno-60** Poly-Synth, Stereo BBD Chorus, Tape Drift & Arpeggiator locked to one sample-accurate master clock.
 - **Built for Live DJs, Chillwave & Evolving Sets** — From sun-drenched **Tycho / Boards of Canada** `Lydian` & `Major` `add9`/`maj9` tape chillwave to polymetric (`2–16`) club grooves with the **EVOLVE** auto-mutation engine, quantized `A–D` pattern queueing, zero-click **Stem Kills**, a 2D **XY Performance Pad**, and holdable **Fill / Roll / Hyper / Dub Wash / Half-Time** pads.
-- **Write & Bounce Complete Songs** — Arrange `A–D` patterns in **Song Chain** mode, share your full song as a compressed URL hash (`#z=...`) with zero backend, or export a pristine **44.1 kHz 16-bit stereo WAV** in milliseconds via `OfflineAudioContext`.
+- **Write, Record & Share Complete Songs** — Arrange `A–D` patterns in **Song Chain** mode, share your full song as a compressed URL hash (`#z=...`) with zero backend, bounce a pristine **44.1 kHz 16-bit stereo WAV** in milliseconds via `OfflineAudioContext`, or hit **`● REC VID`** to capture live moving tab video + direct lossless Web Audio.
 
 ---
 
