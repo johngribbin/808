@@ -77,10 +77,10 @@ export function createFxBus(ctx, { withAnalyser = true } = {}) {
   // --- Algorithmic 80s Plate / Hall Reverb ---
   const reverbInput = ctx.createGain();
   const convolver = ctx.createConvolver();
-  convolver.buffer = createReverbImpulse(ctx, 2.4, 2.7);
+  convolver.buffer = createReverbImpulse(ctx, 2.9, 2.4);
   const reverbHp = ctx.createBiquadFilter();
   reverbHp.type = 'highpass';
-  reverbHp.frequency.setValueAtTime(180, ctx.currentTime);
+  reverbHp.frequency.setValueAtTime(190, ctx.currentTime);
   const reverbWet = ctx.createGain();
   reverbWet.gain.setValueAtTime(0.42, ctx.currentTime);
 
@@ -89,9 +89,26 @@ export function createFxBus(ctx, { withAnalyser = true } = {}) {
   reverbHp.connect(reverbWet);
   reverbWet.connect(mixBus);
 
-  // --- Analog Tape Warmth ---
+  // --- Analog Tape Warmth + Vintage Tape Wow/Flutter + Warm High Roll-off ---
   const tapeDrive = ctx.createWaveShaper();
   tapeDrive.curve = getSoftClipCurve(1.15);
+
+  const tapeWarmLp = ctx.createBiquadFilter();
+  tapeWarmLp.type = 'lowpass';
+  tapeWarmLp.frequency.setValueAtTime(18500, ctx.currentTime);
+  tapeWarmLp.Q.setValueAtTime(0.65, ctx.currentTime);
+
+  // Subtle cassette/reel-to-reel wow pitch drift when tapeWarmth > 0.35
+  const tapeWowDelay = ctx.createDelay(0.04);
+  tapeWowDelay.delayTime.setValueAtTime(0.008, ctx.currentTime);
+  const tapeWowLfo = ctx.createOscillator();
+  tapeWowLfo.type = 'sine';
+  tapeWowLfo.frequency.setValueAtTime(0.44, ctx.currentTime);
+  const tapeWowDepth = ctx.createGain();
+  tapeWowDepth.gain.setValueAtTime(0.0001, ctx.currentTime);
+  tapeWowLfo.connect(tapeWowDepth);
+  tapeWowDepth.connect(tapeWowDelay.delayTime);
+  tapeWowLfo.start(ctx.currentTime);
 
   // --- Master Bipolar DJ Filter (LPF < 0, Clean = 0, HPF > 0) ---
   const djLpf = ctx.createBiquadFilter();
@@ -117,7 +134,9 @@ export function createFxBus(ctx, { withAnalyser = true } = {}) {
 
   let analyser = null;
   mixBus.connect(tapeDrive);
-  tapeDrive.connect(djLpf);
+  tapeDrive.connect(tapeWarmLp);
+  tapeWarmLp.connect(tapeWowDelay);
+  tapeWowDelay.connect(djLpf);
   djLpf.connect(djHpf);
   djHpf.connect(compressor);
   compressor.connect(masterGain);
@@ -153,9 +172,14 @@ export function createFxBus(ctx, { withAnalyser = true } = {}) {
 
     const warmth = fx.tapeWarmth ?? 0.2;
     if (Math.abs(warmth - lastWarmth) > 0.02) {
-      tapeDrive.curve = getSoftClipCurve(1.0 + warmth * 2.4);
+      tapeDrive.curve = getSoftClipCurve(1.0 + warmth * 2.1);
       lastWarmth = warmth;
     }
+    // Warm analog tape high-frequency rolloff + gentle wow pitch warble!
+    const tapeCut = warmth > 0.25 ? 19500 * Math.pow(0.24, (warmth - 0.25) / 0.75) : 19500;
+    tapeWarmLp.frequency.setTargetAtTime(Math.max(4200, tapeCut), time, 0.04);
+    const wowAmt = warmth > 0.3 ? Math.pow((warmth - 0.3) / 0.7, 1.4) * 0.0014 : 0;
+    tapeWowDepth.gain.setTargetAtTime(wowAmt, time, 0.06);
 
     // Bipolar DJ filter (-1..+1)
     const rawFilter = washActive ? Math.max(0.28, fx.djFilter ?? 0) : (fx.djFilter ?? 0);

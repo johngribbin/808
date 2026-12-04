@@ -168,15 +168,20 @@ export class StudioEngine {
     this.drums.trigger(voiceId, ctx.currentTime + 0.005, voiceParams, accent);
   }
 
-  // Live play Juno note/chord (from QWERTY, Touch Keyboard, or Web MIDI)
-  playLiveJuno(midi, velocity = 0.85, duration = 0.42) {
+  // Live play Juno note/chord (from QWERTY, Touch Keyboard, Easy Vibe Chords, or Web MIDI)
+  playLiveJuno(midi, velocity = 0.85, duration = 0.55, degree = null) {
     const ctx = this.ensureContext();
     const st = this.getState();
-    const chord = st.junoParams.liveChord
-      ? buildScaleChord(st.rootNote, st.scale, midi - 48, st.junoParams.chordMode, 3)
-      : [midi];
+    let midis = [midi];
+    if (st.junoParams.liveChord) {
+      if (degree !== null && degree !== undefined) {
+        midis = buildScaleChord(st.rootNote, st.scale, degree, st.junoParams.chordMode, 3);
+      } else {
+        midis = [midi, midi + 4, midi + 7, midi + 11];
+      }
+    }
     this.juno.triggerNotes({
-      midis: st.junoParams.liveChord ? chord : [midi],
+      midis,
       time: ctx.currentTime + 0.004,
       duration,
       velocity,
@@ -361,7 +366,7 @@ export class StudioEngine {
 
       // Clocked Arpeggiator runs across the active/latched chord!
       if (arpMode !== 'off' && this.lastChordMidis && this.lastChordMidis.length > 0) {
-        const arpDiv = state.junoParams.arpRate === '1/8' ? 2 : 1;
+        const arpDiv = state.junoParams.arpRate === '1/4' ? 4 : state.junoParams.arpRate === '1/8' ? 2 : 1;
         if (gStep % arpDiv === 0) {
           const octRange = state.junoParams.arpOctaves ?? 2;
           const pool = [];
@@ -530,7 +535,7 @@ export class StudioEngine {
           }
         }
         if (arpMode !== 'off' && lastChord) {
-          const arpDiv = stateSnapshot.junoParams.arpRate === '1/8' ? 2 : 1;
+          const arpDiv = stateSnapshot.junoParams.arpRate === '1/4' ? 4 : stateSnapshot.junoParams.arpRate === '1/8' ? 2 : 1;
           if (gStep % arpDiv === 0) {
             const octRange = stateSnapshot.junoParams.arpOctaves ?? 2;
             const pool = [];

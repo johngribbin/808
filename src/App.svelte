@@ -20,6 +20,8 @@
   import Synth303 from './components/Synth303.svelte';
   import SynthJuno from './components/SynthJuno.svelte';
   import DjDeck from './components/DjDeck.svelte';
+  import EasyVibeMode from './components/EasyVibeMode.svelte';
+  import GuideModal from './components/GuideModal.svelte';
 
   function cloneDeep(obj) {
     return JSON.parse(JSON.stringify(obj));
@@ -63,9 +65,10 @@
   let midiStatus = $state('');
   let shareFeedback = $state('');
   let exporting = $state(false);
+  let guideOpen = $state(false);
 
-  // Responsive workspace tab ('all' on desktop, or focused machine on mobile/desktop)
-  let viewTab = $state('all'); // 'all' | '808' | '303' | 'juno' | 'dj'
+  // Responsive workspace tab ('easy' normie mode, 'all' pro studio, or focused machine)
+  let viewTab = $state('easy'); // 'easy' | 'all' | '808' | '303' | 'juno' | 'dj'
 
   // Live DJ Performance flags mirrored for UI feedback
   let stemKills = $state({ kick: false, drums: false, bass303: false, juno: false });
@@ -205,7 +208,7 @@
   }
 
   function handleLiveKey(midi, deg) {
-    engine.playLiveJuno(midi, 0.88, 0.45);
+    engine.playLiveJuno(midi, 0.88, 0.6, deg);
     if (recEnabled && playing && currentStep >= 0) {
       const len = patterns[activePattern].junoLength ?? 16;
       const stepIdx = currentStep % len;
@@ -249,10 +252,7 @@
 
   // QWERTY Jam Keys + Spacebar transport + Web MIDI auto-connect + Hash restore
   onMount(() => {
-    // Auto-switch to compact '808' tab on phones so it feels native immediately
-    if (window.innerWidth < 768) {
-      viewTab = '808';
-    }
+    // Keep Easy Vibe Mode welcoming on first open for both desktop & mobile
 
     // Restore shared groove from URL hash if present
     if (window.location.hash.length > 4) {
@@ -345,20 +345,23 @@
     onNudge={(delta) => engine.setPerf('nudgeBpm', delta)}
     onShare={handleShare}
     onExportWav={handleExportWav}
+    onOpenGuide={() => (guideOpen = true)}
   />
 
   <main class="studio-main">
     <!-- View Switcher Bar + Pattern / Song / EVOLVE Strip -->
     <div class="top-rack">
       <div class="view-tabs" role="tablist" aria-label="Studio Rack View">
-        <button class="tab-btn" class:active={viewTab === 'all'} onclick={() => (viewTab = 'all')} type="button">STUDIO ALL</button>
+        <button class="tab-btn easy-tab" class:active={viewTab === 'easy'} onclick={() => (viewTab = 'easy')} type="button">✨ EASY VIBE</button>
+        <button class="tab-btn" class:active={viewTab === 'all'} onclick={() => (viewTab = 'all')} type="button">PRO STUDIO</button>
         <button class="tab-btn" class:active={viewTab === '808'} onclick={() => (viewTab = '808')} type="button">TR-808</button>
         <button class="tab-btn" class:active={viewTab === '303'} onclick={() => (viewTab = '303')} type="button">TB-303</button>
         <button class="tab-btn" class:active={viewTab === 'juno'} onclick={() => (viewTab = 'juno')} type="button">JUNO-60</button>
         <button class="tab-btn" class:active={viewTab === 'dj'} onclick={() => (viewTab = 'dj')} type="button">DJ FX</button>
       </div>
 
-      <PatternBar
+      {#if viewTab !== 'easy'}
+        <PatternBar
         {activePattern}
         {queuedPattern}
         {songMode}
@@ -398,10 +401,59 @@
           }
         }}
       />
+      {/if}
     </div>
 
     <!-- Rack Modules -->
     <div class="rack-stack">
+      {#if viewTab === 'easy'}
+        <EasyVibeMode
+          {activePresetId}
+          {playing}
+          {bpm}
+          {rootNote}
+          {scale}
+          {junoParams}
+          {tb303Params}
+          {fx}
+          {evolve}
+          {stemKills}
+          {perfState}
+          hasAnchor={!!anchorSnapshot}
+          onSelectPreset={loadPreset}
+          onTogglePlay={togglePlay}
+          onChangeBpm={(v) => (bpm = v)}
+          onUpdateJuno={(k, v) => (junoParams[k] = v)}
+          onUpdate303={(k, v) => (tb303Params[k] = v)}
+          onUpdateFx={(k, v) => (fx[k] = v)}
+          onUpdateEvolve={(next) => (evolve = next)}
+          onToggleStemKill={(stem) => {
+            stemKills[stem] = !stemKills[stem];
+            engine.setStemKill(stem, stemKills[stem]);
+          }}
+          onSetPerf={(k, v) => {
+            perfState[k] = v;
+            engine.setPerf(k, v);
+          }}
+          onMutateNow={() => {
+            if (!anchorSnapshot) anchorSnapshot = clonePattern(patterns[activePattern]);
+            evolvePatternInPlace(patterns[activePattern], { ...evolve, amount: Math.max(0.45, evolve.amount) });
+            evolvePulse = true;
+            setTimeout(() => (evolvePulse = false), 360);
+          }}
+          onRevertAnchor={() => {
+            if (anchorSnapshot) patterns[activePattern] = clonePattern(anchorSnapshot);
+          }}
+          onPlayChord={(midi, deg) => {
+            const prev = junoParams.liveChord;
+            junoParams.liveChord = true;
+            handleLiveKey(midi, deg);
+            junoParams.liveChord = prev;
+          }}
+          onOpenPro={() => (viewTab = 'all')}
+        />
+      {/if}
+
       {#if viewTab === 'all' || viewTab === 'dj'}
         <DjDeck
           {fx}
@@ -500,6 +552,9 @@
 
   <!-- Sticky Mobile Thumb Dock -->
   <nav class="mobile-dock" aria-label="Mobile Machine Switcher">
+    <button class:active={viewTab === 'easy'} onclick={() => (viewTab = 'easy')} type="button">
+      <span class="dock-dot" style="background: var(--c-yellow)"></span>VIBE
+    </button>
     <button class:active={viewTab === '808'} onclick={() => (viewTab = '808')} type="button">
       <span class="dock-dot" style="background: var(--c-orange)"></span>808
     </button>
@@ -512,10 +567,17 @@
     <button class:active={viewTab === 'dj'} onclick={() => (viewTab = 'dj')} type="button">
       <span class="dock-dot" style="background: var(--c-magenta)"></span>DJ FX
     </button>
-    <button class:active={viewTab === 'all'} onclick={() => (viewTab = 'all')} type="button">
-      <span class="dock-dot" style="background: #f1f5f9"></span>ALL
-    </button>
   </nav>
+
+  <GuideModal
+    open={guideOpen}
+    onClose={() => (guideOpen = false)}
+    onTryEasy={() => (viewTab = 'easy')}
+    onLoadTycho={() => {
+      loadPreset('coastline');
+      if (!playing) togglePlay();
+    }}
+  />
 </div>
 
 <style>
@@ -565,6 +627,13 @@
     border-color: var(--c-cyan);
     color: var(--c-cyan);
     box-shadow: 0 0 14px rgba(0, 229, 255, 0.22);
+  }
+
+  .tab-btn.easy-tab.active {
+    background: linear-gradient(135deg, rgba(255, 140, 26, 0.24), rgba(255, 46, 151, 0.2));
+    border-color: var(--c-orange);
+    color: #ffd426;
+    box-shadow: 0 0 16px rgba(255, 140, 26, 0.28);
   }
 
   .rack-stack {

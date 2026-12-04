@@ -41,6 +41,7 @@ export function defaultJunoParams() {
     pulseMix: 0.5,
     subMix: 0.36,
     detune: 0.26,
+    drift: 0.25,
     cutoff: 0.54,
     resonance: 0.28,
     envMod: 0.48,
@@ -189,6 +190,227 @@ function buildPreset({
 }
 
 export const PRESETS = [
+  buildPreset({
+    id: 'coastline',
+    name: 'Coastline',
+    artist: 'Tycho Sunset',
+    tag: 'TYCHO',
+    bpm: 96,
+    swing: 0.1,
+    rootNote: 2, // D Major
+    scale: 'major',
+    drumOverrides: {
+      bd: { level: 0.84, tune: 0.34, decay: 0.54, tone: 0.18, reverb: 0.12 },
+      sd: { level: 0.66, tune: 0.44, decay: 0.48, tone: 0.38, reverb: 0.52, delay: 0.12 },
+      cp: { level: 0.42, tone: 0.32, reverb: 0.55, delay: 0.22 },
+      ch: { level: 0.38, tune: 0.46, decay: 0.26, tone: 0.25, reverb: 0.22, delay: 0.14, probability: 0.9 },
+      oh: { level: 0.34, tune: 0.46, decay: 0.42, tone: 0.26, reverb: 0.32 },
+      rs: { level: 0.48, tune: 0.44, tone: 0.35, reverb: 0.42, delay: 0.46 },
+      lt: { level: 0.58, tune: 0.38, decay: 0.6, tone: 0.24, reverb: 0.44, delay: 0.22 },
+      ht: { level: 0.52, tune: 0.48, decay: 0.54, tone: 0.24, reverb: 0.44, delay: 0.26 }
+    },
+    tb303Overrides: {
+      waveform: 'triangle',
+      cutoff: 0.34,
+      resonance: 0.14,
+      envMod: 0.26,
+      decay: 0.78,
+      accent: 0.25,
+      drive: 0.08,
+      volume: 0.82,
+      delay: 0.18,
+      reverb: 0.18
+    },
+    junoOverrides: {
+      sawMix: 0.62,
+      pulseMix: 0.36,
+      subMix: 0.52,
+      detune: 0.42,
+      drift: 0.62,
+      cutoff: 0.44,
+      resonance: 0.18,
+      envMod: 0.34,
+      attack: 0.32,
+      decay: 0.55,
+      sustain: 0.68,
+      release: 0.72,
+      chorus: 2,
+      chordMode: 'add9',
+      arpMode: 'updown',
+      arpRate: '1/8',
+      arpOctaves: 2,
+      arpGate: 0.88,
+      volume: 0.76,
+      delay: 0.54,
+      reverb: 0.66
+    },
+    fxOverrides: {
+      delayDiv: '3/16',
+      delayFeedback: 0.52,
+      delayMix: 0.48,
+      reverbMix: 0.56,
+      tapeWarmth: 0.62
+    },
+    patternA: {
+      drums: {
+        bd: p('X.....x...X.....'),
+        sd: p('....X.......X...'),
+        ch: p('x.x.x.xxx.x.x.x.'),
+        oh: p('..............x.'),
+        rs: p('..x.......x.....'),
+        lt: p('.............x..')
+      },
+      drumLengths: {
+        ch: 15,
+        rs: 12
+      },
+      // Warm Moog-style melodic bass gliding I -> IV -> vi -> V
+      tb303: make303([
+        [0, 0, 0, true, false],
+        [4, 0, 0, false, true],
+        [6, 3, 0, false, true],
+        [8, 5, -1, true, false],
+        [12, 4, -1, false, true],
+        [14, 2, 0, false, true]
+      ]),
+      // Golden sunlit D Add9 -> G Maj9 -> Bm7 -> Asus2
+      juno: makeJuno([
+        [0, 0, 0, 'add9', 6, true],
+        [6, 3, 0, 'maj9', 4, false],
+        [10, 5, -1, 'seventh', 4, false],
+        [14, 4, -1, 'sus2', 4, false]
+      ])
+    },
+    patternB: {
+      drums: {
+        bd: p('X..x..x...X..x..'),
+        sd: p('....X.......X..x'),
+        cp: p('....x.......x...'),
+        ch: p('x.xxx.xxx.xxx.xx'),
+        oh: p('......x.......x.'),
+        rs: p('..x....x..x.....'),
+        ht: p('...........x....'),
+        lt: p('.............x.x')
+      },
+      tb303: make303([
+        [0, 0, 0, true, false],
+        [2, 2, 0, false, true],
+        [4, 3, 0, false, false],
+        [6, 4, 0, true, true],
+        [8, 5, -1, true, false],
+        [10, 4, -1, false, true],
+        [12, 3, 0, false, false],
+        [14, 2, 0, false, true]
+      ]),
+      juno: makeJuno([
+        [0, 3, 0, 'maj9', 6, true],
+        [6, 4, 0, 'sus2', 4, false],
+        [10, 0, 0, 'add9', 6, true]
+      ])
+    }
+  }),
+
+  buildPreset({
+    id: 'golden_hour',
+    name: 'Golden Hour',
+    artist: 'Boards / Chillwave',
+    tag: 'CHILLWAVE',
+    bpm: 88,
+    swing: 0.14,
+    rootNote: 5, // F Lydian
+    scale: 'lydian',
+    drumOverrides: {
+      bd: { level: 0.82, tune: 0.28, decay: 0.62, tone: 0.14, reverb: 0.16 },
+      sd: { level: 0.62, tune: 0.38, decay: 0.56, tone: 0.32, reverb: 0.58, delay: 0.18 },
+      cp: { level: 0.45, tone: 0.28, reverb: 0.62, delay: 0.28 },
+      ch: { level: 0.34, tune: 0.42, decay: 0.24, tone: 0.2, reverb: 0.26, delay: 0.2, probability: 0.82 },
+      rs: { level: 0.44, tune: 0.4, tone: 0.28, reverb: 0.48, delay: 0.56 },
+      lt: { level: 0.55, tune: 0.34, decay: 0.68, tone: 0.2, reverb: 0.5, delay: 0.28 }
+    },
+    tb303Overrides: {
+      waveform: 'triangle',
+      cutoff: 0.28,
+      resonance: 0.12,
+      envMod: 0.22,
+      decay: 0.86,
+      accent: 0.2,
+      drive: 0.06,
+      volume: 0.8,
+      delay: 0.22,
+      reverb: 0.24
+    },
+    junoOverrides: {
+      sawMix: 0.55,
+      pulseMix: 0.42,
+      subMix: 0.58,
+      detune: 0.48,
+      drift: 0.76,
+      cutoff: 0.38,
+      resonance: 0.22,
+      envMod: 0.32,
+      attack: 0.46,
+      decay: 0.65,
+      sustain: 0.72,
+      release: 0.84,
+      chorus: 2,
+      chordMode: 'maj9',
+      arpMode: 'off',
+      arpRate: '1/4',
+      arpOctaves: 2,
+      arpGate: 0.92,
+      volume: 0.78,
+      delay: 0.58,
+      reverb: 0.74
+    },
+    fxOverrides: {
+      delayDiv: '3/16',
+      delayFeedback: 0.58,
+      delayMix: 0.52,
+      reverbMix: 0.64,
+      tapeWarmth: 0.74
+    },
+    patternA: {
+      drums: {
+        bd: p('X.........x.....'),
+        sd: p('........X.......'),
+        cp: p('........x.......'),
+        ch: p('x.x.x.x.x.x.x.x.'),
+        rs: p('....x.......x...'),
+        lt: p('......x.......x.')
+      },
+      drumLengths: {
+        ch: 15,
+        rs: 11,
+        lt: 9
+      },
+      tb303: make303([
+        [0, 0, 0, true, false],
+        [8, 1, 0, false, true],
+        [12, 4, -1, false, true]
+      ]),
+      juno: makeJuno([
+        [0, 0, 0, 'maj9', 8, true],
+        [8, 1, 0, 'sus2', 4, false],
+        [12, 2, 0, 'add9', 4, false]
+      ])
+    },
+    patternB: {
+      drums: {
+        bd: p('X.....x...x.....'),
+        sd: p('........X.....x.'),
+        cp: p('........X.......'),
+        ch: p('x.xxx.x.x.xxx.x.'),
+        oh: p('..............x.'),
+        rs: p('..x.x.......x...')
+      },
+      juno: makeJuno([
+        [0, 3, 0, 'add9', 6, true],
+        [6, 1, 0, 'maj9', 6, false],
+        [12, 0, 0, 'sus2', 4, true]
+      ])
+    }
+  }),
+
   buildPreset({
     id: 'planet_rock',
     name: 'Planet Rock',
@@ -795,11 +1017,13 @@ export function generateJunoProgression() {
  */
 export function evolvePatternInPlace(pattern, { amount = 0.5, lockKick = true, lock303 = false, lockJuno = false } = {}) {
   const intensity = Math.max(0.05, Math.min(1, amount));
+  const hasCowbell = (pattern.drums.cb || []).some((v) => v > 0);
 
-  // 1. Evolve 808 percussion (always respecting Kick lock!)
-  const percVoices = lockKick
+  // 1. Evolve 808 percussion (always respecting Kick lock, and keeping chill presets cowbell-free!)
+  const basePerc = hasCowbell
     ? ['ch', 'oh', 'rs', 'cb', 'cp', 'lt', 'ht']
-    : ['bd', 'sd', 'ch', 'oh', 'rs', 'cb', 'cp', 'lt', 'ht'];
+    : ['ch', 'oh', 'rs', 'cp', 'lt', 'ht'];
+  const percVoices = lockKick ? basePerc : ['bd', 'sd', ...basePerc];
 
   const drumOps = Math.max(1, Math.round(intensity * 3));
   for (let k = 0; k < drumOps; k++) {

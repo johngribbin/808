@@ -23,7 +23,8 @@
     onSelectPreset,
     onNudge,
     onShare,
-    onExportWav
+    onExportWav,
+    onOpenGuide
   } = $props();
 
   // Tap Tempo state
@@ -176,6 +177,14 @@
         title="Render high-quality stereo WAV file"
       >
         {exporting ? 'RENDER…' : 'WAV ↓'}
+      </button>
+      <button
+        class="pill-btn guide-btn"
+        onclick={onOpenGuide}
+        type="button"
+        title="Quick-Start Guide & Keyboard Shortcuts"
+      >
+        ?
       </button>
     </div>
   </div>

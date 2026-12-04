@@ -133,13 +133,13 @@ export function createJuno60(ctx, { dest, delaySend, reverbSend }) {
     const notes = Array.isArray(midis) ? midis : [midis];
     const perVoiceScale = 0.42 / Math.sqrt(Math.max(1, notes.length));
 
-    const attack = 0.005 + Math.pow(params.attack ?? 0.04, 2) * 0.45;
-    const decay = 0.06 + (params.decay ?? 0.35) * 0.75;
+    const attack = 0.005 + Math.pow(params.attack ?? 0.04, 2) * 0.65;
+    const decay = 0.06 + (params.decay ?? 0.35) * 0.85;
     const sustain = Math.max(0.05, params.sustain ?? 0.45);
-    const release = 0.06 + Math.pow(params.release ?? 0.28, 1.8) * 1.4;
+    const release = 0.06 + Math.pow(params.release ?? 0.28, 1.8) * 2.1;
 
     const rawCut = Math.max(0.05, Math.min(1, (params.cutoff ?? 0.56) + driftOffset));
-    const baseCut = 120 * Math.pow(75, rawCut);
+    const baseCut = 110 * Math.pow(78, rawCut);
     const envAmt = params.envMod ?? 0.45;
     const peakCut = Math.min(14000, baseCut * (1 + envAmt * 5.2));
     const q = 0.6 + (params.resonance ?? 0.25) * 9.0;
@@ -147,10 +147,13 @@ export function createJuno60(ctx, { dest, delaySend, reverbSend }) {
     const sawMix = params.sawMix ?? 0.7;
     const pulseMix = params.pulseMix ?? 0.5;
     const subMix = params.subMix ?? 0.35;
-    const detuneCents = (params.detune ?? 0.25) * 14;
+    const driftAmt = params.drift ?? 0.25;
+    const detuneCents = (params.detune ?? 0.25) * 14 + driftAmt * 10;
 
     for (const midi of notes) {
       const freq = midiToFreq(midi);
+      // Subtle per-voice nostalgic analog pitch drift (Tycho / Boards of Canada warmth)
+      const voiceDriftCents = driftAmt > 0.02 ? (Math.random() * 2 - 1) * driftAmt * 14 : 0;
 
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
@@ -178,7 +181,13 @@ export function createJuno60(ctx, { dest, delaySend, reverbSend }) {
         const oscSaw = ctx.createOscillator();
         oscSaw.type = 'sawtooth';
         oscSaw.frequency.setValueAtTime(freq, time);
-        oscSaw.detune.setValueAtTime(-detuneCents * 0.5, time);
+        oscSaw.detune.setValueAtTime(-detuneCents * 0.5 + voiceDriftCents, time);
+        if (driftAmt > 0.15) {
+          oscSaw.detune.linearRampToValueAtTime(
+            -detuneCents * 0.5 + voiceDriftCents + (Math.random() * 2 - 1) * driftAmt * 12,
+            relStart + release * 0.5
+          );
+        }
         const g = ctx.createGain();
         g.gain.setValueAtTime(sawMix, time);
         oscSaw.connect(g);
@@ -191,7 +200,7 @@ export function createJuno60(ctx, { dest, delaySend, reverbSend }) {
         const oscPulse = ctx.createOscillator();
         oscPulse.type = 'square';
         oscPulse.frequency.setValueAtTime(freq, time);
-        oscPulse.detune.setValueAtTime(detuneCents * 0.65, time);
+        oscPulse.detune.setValueAtTime(detuneCents * 0.65 + voiceDriftCents, time);
         const g = ctx.createGain();
         g.gain.setValueAtTime(pulseMix * 0.7, time);
         oscPulse.connect(g);
@@ -202,10 +211,11 @@ export function createJuno60(ctx, { dest, delaySend, reverbSend }) {
 
       if (subMix > 0.02) {
         const oscSub = ctx.createOscillator();
-        oscSub.type = 'square';
+        oscSub.type = 'triangle';
         oscSub.frequency.setValueAtTime(freq * 0.5, time);
+        oscSub.detune.setValueAtTime(voiceDriftCents * 0.6, time);
         const g = ctx.createGain();
-        g.gain.setValueAtTime(subMix * 0.55, time);
+        g.gain.setValueAtTime(subMix * 0.65, time);
         oscSub.connect(g);
         g.connect(filter);
         oscSub.start(time);

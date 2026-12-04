@@ -65,7 +65,12 @@ export function createTB303(ctx, { dest, delaySend, reverbSend }) {
   let lastDrive = 0.35;
 
   function applyParams(params, time = ctx.currentTime) {
-    const wave = params.waveform === 'square' ? 'square' : 'sawtooth';
+    const wave =
+      params.waveform === 'square'
+        ? 'square'
+        : params.waveform === 'triangle'
+          ? 'triangle'
+          : 'sawtooth';
     if (wave !== lastWave) {
       osc.type = wave;
       lastWave = wave;

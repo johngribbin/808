@@ -71,14 +71,23 @@
         class="pill-btn"
         class:active-acid={params.waveform === 'sawtooth'}
         onclick={() => onUpdateParam?.('waveform', 'sawtooth')}
+        title="Classic Acid Sawtooth"
         type="button"
       >SAW</button>
       <button
         class="pill-btn"
         class:active-acid={params.waveform === 'square'}
         onclick={() => onUpdateParam?.('waveform', 'square')}
+        title="Hollow Acid Square"
         type="button"
       >SQR</button>
+      <button
+        class="pill-btn"
+        class:active={params.waveform === 'triangle'}
+        onclick={() => onUpdateParam?.('waveform', 'triangle')}
+        title="Warm Moog / Chillwave Triangle Sub"
+        type="button"
+      >TRI</button>
       <button class="pill-btn" onclick={onGenerateAcid} title="Generate scale-locked acid bassline" type="button">✦ ACID GEN</button>
       <button
         class="pill-btn"

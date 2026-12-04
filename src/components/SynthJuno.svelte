@@ -38,7 +38,7 @@
   function chordLabel(step) {
     const midi = scaleDegreeToMidi(rootNote, scale, step.degree, 3 + (step.oct || 0));
     const n = midiToName(midi);
-    const shortMap = { note: '', power: '5', triad: 'm', seventh: '7', sus2: 's2', oct: '8' };
+    const shortMap = { note: '', power: '5', triad: '', seventh: '7', add9: '9', maj9: 'M9', sus2: 's2', oct: '8' };
     return `${n}${shortMap[step.chord || params.chordMode] ?? ''}`;
   }
 
@@ -128,8 +128,12 @@
 
       <button
         class="pill-btn micro"
-        onclick={() => onUpdateParam?.('arpRate', params.arpRate === '1/16' ? '1/8' : '1/16')}
-        title="Arpeggiator clock rate"
+        onclick={() =>
+          onUpdateParam?.(
+            'arpRate',
+            params.arpRate === '1/16' ? '1/8' : params.arpRate === '1/8' ? '1/4' : '1/16'
+          )}
+        title="Arpeggiator clock rate (1/16 fast, 1/8 chill, 1/4 dreamy)"
         type="button"
       >{params.arpRate}</button>
 
@@ -156,6 +160,7 @@
     <Knob label="SAW" value={params.sawMix} color="#00e5ff" defaultValue={0.72} onchange={(v) => onUpdateParam?.('sawMix', v)} />
     <Knob label="PULSE" value={params.pulseMix} color="#00e5ff" defaultValue={0.5} onchange={(v) => onUpdateParam?.('pulseMix', v)} />
     <Knob label="SUB" value={params.subMix} color="#38bdf8" defaultValue={0.36} onchange={(v) => onUpdateParam?.('subMix', v)} />
+    <Knob label="DRIFT" value={params.drift ?? 0.25} color="#ffd426" defaultValue={0.25} onchange={(v) => onUpdateParam?.('drift', v)} />
     <Knob label="CUTOFF" value={params.cutoff} color="#ff2e97" defaultValue={0.54} onchange={(v) => onUpdateParam?.('cutoff', v)} />
     <Knob label="RESO" value={params.resonance} color="#ff2e97" defaultValue={0.28} onchange={(v) => onUpdateParam?.('resonance', v)} />
     <Knob label="ENV" value={params.envMod} color="#ff2e97" defaultValue={0.48} onchange={(v) => onUpdateParam?.('envMod', v)} />
