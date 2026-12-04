@@ -1,0 +1,198 @@
+:root {
+  --bg-void: #07080d;
+  --bg-chassis: #10121a;
+  --bg-panel: #151823;
+  --bg-panel-elev: #1b1f2e;
+  --bg-recess: #0b0d14;
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-mid: rgba(255, 255, 255, 0.14);
+  --border-glow: rgba(0, 229, 255, 0.45);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  /* Iconic TR-808 4-group step palette */
+  --c-red: #ff3b30;
+  --c-orange: #ff8c1a;
+  --c-yellow: #ffd426;
+  --c-cream: #f5ecd7;
+
+  /* Futuristic synth & telemetry accents */
+  --c-cyan: #00e5ff;
+  --c-acid: #c8ff00;
+  --c-magenta: #ff2e97;
+  --c-violet: #a855f7;
+  --c-emerald: #10b981;
+
+  --font-ui: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 229, 255, 0.09), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 85% 100%, rgba(255, 46, 151, 0.07), transparent 60%),
+    var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button, select, input {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel-elev);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  transition: transform 0.08s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 2px solid var(--c-cyan);
+  outline-offset: 1px;
+}
+
+select {
+  background: var(--bg-recess);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.panel-card {
+  background: linear-gradient(180deg, rgba(28, 32, 46, 0.92), rgba(16, 18, 26, 0.96));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  position: relative;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(8, 10, 16, 0.55);
+  flex-wrap: wrap;
+}
+
+.panel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  opacity: 0.9;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pill-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-recess);
+  border: 1px solid var(--border-mid);
+  color: var(--text-secondary);
+}
+
+.pill-btn:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--text-primary);
+}
+
+.pill-btn.active {
+  background: rgba(0, 229, 255, 0.15);
+  border-color: var(--c-cyan);
+  color: var(--c-cyan);
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.22);
+}
+
+.pill-btn.active-red {
+  background: rgba(255, 59, 48, 0.18);
+  border-color: var(--c-red);
+  color: #ff6961;
+  box-shadow: 0 0 12px rgba(255, 59, 48, 0.25);
+}
+
+.pill-btn.active-acid {
+  background: rgba(200, 255, 0, 0.16);
+  border-color: var(--c-acid);
+  color: var(--c-acid);
+  box-shadow: 0 0 12px rgba(200, 255, 0, 0.22);
+}
+
+.pill-btn.active-magenta {
+  background: rgba(255, 46, 151, 0.18);
+  border-color: var(--c-magenta);
+  color: #ff69b4;
+  box-shadow: 0 0 12px rgba(255, 46, 151, 0.25);
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.25);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 229, 255, 0.45);
+}
