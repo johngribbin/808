@@ -2,6 +2,8 @@
 
 A futuristic, zero-dependency **1980–84 analog groovebox & evolving live DJ workstation** built with pure native **Web Audio API**, **Svelte 5**, and **Vite** — ~54 KB gzipped total, zero audio sample downloads, sub-millisecond lookahead timing, and mobile responsive.
 
+**Live Demo:** [https://johngribbin.github.io/808/](https://johngribbin.github.io/808/)
+
 ![808 // STUDIO Desktop Overview — Transport, Pattern/EVOLVE Deck, DJ FX Rack & TR-808](docs/screenshots/studio-desktop-overview.png)
 
 ---
