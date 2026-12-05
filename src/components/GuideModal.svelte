@@ -1,6 +1,6 @@
 <script>
-  // Friendly Zero-Jargon Quick-Start Guide Modal for newcomers & portfolio visitors
-  let { open = false, onClose, onTryEasy, onLoadTycho } = $props();
+  // Friendly Quick-Start Guide Modal for both Party Mode and Pro Studio
+  let { open = false, mode = 'party', onClose, onTryParty, onOpenStudio, onLoadTycho } = $props();
 </script>
 
 {#if open}
@@ -21,51 +21,80 @@
     >
       <div class="modal-head">
         <div>
-          <h3>Welcome to 808 // STUDIO</h3>
-          <p class="sub">A zero-dependency 1980–84 analog drum machine & synth playground in your browser.</p>
+          <h3>{mode === 'party' ? '808 // PARTY MODE' : 'Welcome to 808 // STUDIO'}</h3>
+          <p class="sub">
+            {mode === 'party'
+              ? 'Throw it on at a party and let it cook — or grab the light yourself.'
+              : 'A zero-dependency 1980–84 analog drum machine & synth playground in your browser.'}
+          </p>
         </div>
         <button class="pill-btn" onclick={onClose} type="button">✕ Close</button>
       </div>
 
-      <div class="cards-grid">
-        <div class="tip-card">
-          <span class="tip-num">1</span>
-          <h4>Start in Easy Vibe Mode</h4>
-          <p>Never used a drum machine? Click <strong>✨ EASY VIBE</strong> to pick a mood (like <em>Coastline</em> for chill Tycho sunsets), slide 5 plain-English mood controls, and tap chords with zero wrong notes.</p>
-        </div>
+      {#if mode === 'party'}
+        <div class="cards-grid">
+          <div class="tip-card">
+            <span class="tip-num">1</span>
+            <h4>Auto: Let It Cook</h4>
+            <p>In <strong>AUTO</strong>, the light drifts between six vibes on its own, doing real phrase-aligned DJ mixes (filter sweeps, stem drops, smooth tempo ramps) with zero key clashes.</p>
+          </div>
 
-        <div class="tip-card">
-          <span class="tip-num">2</span>
-          <h4>Swipe to Paint Beats</h4>
-          <p>In <strong>TR-808</strong>, click and drag across the glowing Red/Orange/Yellow/Cream squares to draw rhythms. Hold <strong>Shift + Click</strong> (or Right-Click) for louder accented hits.</p>
+          <div class="tip-card">
+            <span class="tip-num">2</span>
+            <h4>Manual: Drag, Tap &amp; Fling</h4>
+            <p>Touch the map to take over. <strong>Drag</strong> inside a glow to shape energy (up/down) and brightness (left/right). Hold inside a new glow to queue a DJ mix, <strong>tap</strong> empty space to play in-key notes, <strong>scroll</strong> for space/reverb, or <strong>fling</strong> the light for a surprise.</p>
+          </div>
         </div>
+      {:else}
+        <div class="cards-grid">
+          <div class="tip-card">
+            <span class="tip-num">1</span>
+            <h4>Party Vibe Map</h4>
+            <p>Click <strong>✦ PARTY</strong> anytime for the full-screen Vibe Map with Auto-DJ mixing, drag-the-light control, and tap-to-play notes.</p>
+          </div>
 
-        <div class="tip-card">
-          <span class="tip-num">3</span>
-          <h4>Drag Knobs Up & Down</h4>
-          <p>Every circular dial works by dragging vertically (or scroll wheel). <strong>Double-click</strong> any knob to reset it. On <strong>TB-303</strong> and <strong>Juno-60</strong>, drag pitch bars vertically — everything stays locked in key!</p>
-        </div>
+          <div class="tip-card">
+            <span class="tip-num">2</span>
+            <h4>Swipe to Paint Beats</h4>
+            <p>In <strong>TR-808</strong>, click and drag across the glowing squares to draw rhythms. Hold <strong>Shift + Click</strong> (or Right-Click) for louder accented hits.</p>
+          </div>
 
-        <div class="tip-card">
-          <span class="tip-num">4</span>
-          <h4>Play Live, Share, or Download</h4>
-          <p>Press <strong>Space</strong> to Play/Pause, tap <strong>Z–M / A–J</strong> on your keyboard to jam chords, sweep the glowing <strong>XY Pad</strong>, copy a playable link with <strong>SHARE</strong>, or render a stereo <strong>WAV ↓</strong> file.</p>
+          <div class="tip-card">
+            <span class="tip-num">3</span>
+            <h4>Drag Knobs Up &amp; Down</h4>
+            <p>Every circular dial works by dragging vertically (or scroll wheel). <strong>Double-click</strong> any knob to reset it. On <strong>TB-303</strong> and <strong>Juno-60</strong>, everything stays locked in key.</p>
+          </div>
+
+          <div class="tip-card">
+            <span class="tip-num">4</span>
+            <h4>Play Live, Share, or Download</h4>
+            <p>Press <strong>Space</strong> to Play/Pause, tap <strong>Z–M / A–J</strong> on your keyboard to jam chords, sweep the <strong>XY Pad</strong>, copy a link with <strong>SHARE</strong>, or render a <strong>WAV ↓</strong>.</p>
+          </div>
         </div>
-      </div>
+      {/if}
 
       <div class="modal-foot">
         <button
           class="cta-btn"
           onclick={() => {
             onLoadTycho?.();
-            onTryEasy?.();
+            onTryParty?.();
             onClose?.();
           }}
           type="button"
         >
-          🌅 Try "Coastline" in Easy Vibe Mode
+          ✦ Back to Party Vibe Map
         </button>
-        <button class="pill-btn" onclick={onClose} type="button">Explore Pro Desk</button>
+        <button
+          class="pill-btn"
+          onclick={() => {
+            onOpenStudio?.();
+            onClose?.();
+          }}
+          type="button"
+        >
+          Open Pro Studio ⚙
+        </button>
       </div>
     </div>
   </div>

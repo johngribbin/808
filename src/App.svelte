@@ -12,6 +12,7 @@
     generate808Groove,
     generateJunoProgression
   } from './state/presets.js';
+  import { AutoDj } from './state/autoDj.js';
   import { decodeStateFromHash, encodeStateToHash } from './state/share.js';
 
   import TransportBar from './components/TransportBar.svelte';
@@ -20,7 +21,9 @@
   import Synth303 from './components/Synth303.svelte';
   import SynthJuno from './components/SynthJuno.svelte';
   import DjDeck from './components/DjDeck.svelte';
-  import EasyVibeMode from './components/EasyVibeMode.svelte';
+  import VibeMap from './components/party/VibeMap.svelte';
+  import MapOverlay from './components/party/MapOverlay.svelte';
+  import StartSplash from './components/party/StartSplash.svelte';
   import GuideModal from './components/GuideModal.svelte';
 
   function cloneDeep(obj) {
@@ -78,12 +81,80 @@
     `${String(Math.floor(recSeconds / 60)).padStart(2, '0')}:${String(recSeconds % 60).padStart(2, '0')}`
   );
 
-  // Responsive workspace tab ('easy' normie mode, 'all' pro studio, or focused machine)
-  let viewTab = $state('easy'); // 'easy' | 'all' | '808' | '303' | 'juno' | 'dj'
+  // Responsive workspace tab ('party' Vibe Map default, 'all' pro studio, or focused machine)
+  let viewTab = $state('party'); // 'party' | 'all' | '808' | '303' | 'juno' | 'dj'
+
+  // Party Mode state
+  let partyMode = $state('auto'); // 'auto' | 'manual'
+  let partyStarted = $state(false);
+  let partyBeat = $state(0);
+  let partyToast = $state('');
+  let partyShowHint = $state(true);
+  let fxSignal = $state({ type: '', seq: 0 });
+  let holdCandidateId = $state(null);
+  let energyValue = $state(0.5);
+  let brightnessValue = $state(initial.junoParams?.cutoff ?? 0.5);
+  let spaceValue = $state(((initial.fx?.reverbMix ?? 0.4) + (initial.fx?.delayMix ?? 0.35)) * 0.5);
+  let buildBarsLeft = $state(0);
+  let pendingKickDrop = $state(false);
+  let baseReverbMix = initial.fx?.reverbMix ?? 0.42;
+  let toastTimerId = null;
+  let lastManualInputMs = Date.now();
+  let wakeLock = null;
+
+  const autoDj = new AutoDj({
+    presets: PRESETS,
+    initialPresetId: initial.id,
+    phraseBars: 8,
+    switchEveryMinutes: 3.5
+  });
+  let autoDjStatus = $state(autoDj.getStatus(initial.bpm));
 
   // Live DJ Performance flags mirrored for UI feedback
   let stemKills = $state({ kick: false, drums: false, bass303: false, juno: false });
   let perfState = $state({ fill: false, roll16: false, roll32: false, wash: false, halfTime: false });
+
+  function firePartyToast(text) {
+    partyToast = text;
+    if (toastTimerId) clearTimeout(toastTimerId);
+    toastTimerId = setTimeout(() => {
+      partyToast = '';
+    }, 640);
+  }
+
+  function triggerFxVisual(type) {
+    fxSignal = { type, seq: fxSignal.seq + 1 };
+  }
+
+  async function acquireWakeLock() {
+    if (!('wakeLock' in navigator)) return;
+    try {
+      if (!wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => {
+          wakeLock = null;
+        });
+      }
+    } catch {
+      // Ignore unsupported or battery-saver denials
+    }
+  }
+
+  function applyAutoDjResult(res) {
+    autoDjStatus = res;
+    if (res.swapToPresetId) {
+      loadPreset(res.swapToPresetId, { keepBpm: true, keepFx: true, fromAutoDj: true });
+    }
+    if (res.step) {
+      bpm = res.step.bpm;
+      fx.djFilter = res.step.djFilter;
+      fx.reverbMix = Math.min(0.92, baseReverbMix + res.step.reverbBoost);
+      stemKills.juno = res.step.kills.juno;
+      engine.setStemKill('juno', res.step.kills.juno);
+      stemKills.bass303 = res.step.kills.bass303;
+      engine.setStemKill('bass303', res.step.kills.bass303);
+    }
+  }
 
   let currentPattern = $derived(patterns[activePattern]);
 
@@ -130,6 +201,41 @@
         evolvePulse = true;
         setTimeout(() => (evolvePulse = false), 360);
       }
+
+      // 4. Quantized kick re-drop
+      if (pendingKickDrop) {
+        pendingKickDrop = false;
+        stemKills.kick = false;
+        engine.setStemKill('kick', false);
+        firePartyToast('DROP!');
+        triggerFxVisual('DROP');
+      }
+
+      // 5. 2-bar auto Build & Drop
+      if (buildBarsLeft > 0) {
+        buildBarsLeft -= 1;
+        if (buildBarsLeft === 1) {
+          perfState.roll16 = false;
+          perfState.roll32 = true;
+          engine.setPerf('roll16', false);
+          engine.setPerf('roll32', true);
+          fx.djFilter = 0.44;
+        } else if (buildBarsLeft === 0) {
+          perfState.roll16 = false;
+          perfState.roll32 = false;
+          engine.setPerf('roll16', false);
+          engine.setPerf('roll32', false);
+          fx.djFilter = 0;
+          firePartyToast('DROP!');
+          triggerFxVisual('DROP');
+        }
+      }
+
+      // 6. Auto-DJ phrase-aligned transitions
+      if (viewTab === 'party') {
+        const res = autoDj.onBar(barCount, { bpm });
+        applyAutoDjResult(res);
+      }
     }
   });
 
@@ -156,28 +262,176 @@
     engine.syncFx();
   });
 
-  function loadPreset(presetId) {
+  function loadPreset(presetId, { keepBpm = false, keepFx = false, fromAutoDj = false } = {}) {
     const found = PRESETS.find((p) => p.id === presetId);
     if (!found) return;
     const copy = cloneDeep(found);
     activePresetId = copy.id;
-    bpm = copy.bpm;
+    if (!keepBpm) bpm = copy.bpm;
     swing = copy.swing;
     rootNote = copy.rootNote;
     scale = copy.scale;
     drumParams = copy.drumParams;
     tb303Params = copy.tb303Params;
     junoParams = copy.junoParams;
-    fx = copy.fx;
+    baseReverbMix = copy.fx.reverbMix;
+    if (keepFx) {
+      fx = {
+        ...copy.fx,
+        djFilter: fx.djFilter,
+        reverbMix: fx.reverbMix
+      };
+    } else {
+      fx = copy.fx;
+    }
     patterns = copy.patterns;
     songChain = [...copy.songChain];
     activePattern = 'A';
     queuedPattern = null;
     songCursor = 0;
     anchorSnapshot = null;
+    brightnessValue = copy.junoParams?.cutoff ?? 0.5;
+    spaceValue = ((copy.fx?.reverbMix ?? 0.4) + (copy.fx?.delayMix ?? 0.35)) * 0.5;
+    if (!fromAutoDj) {
+      autoDj.syncCurrentPreset(copy.id);
+      autoDjStatus = autoDj.getStatus(bpm);
+    }
     // Turn EVOLVE on subtly for Evolving Poly preset!
     if (copy.id === 'poly_dub') {
       evolve = { ...evolve, amount: 0.45, intervalBars: 2 };
+    }
+  }
+
+  function setPartyMode(nextMode) {
+    partyMode = nextMode;
+    autoDj.setEnabled(nextMode === 'auto');
+    autoDjStatus = autoDj.getStatus(bpm);
+    if (nextMode === 'manual') {
+      lastManualInputMs = Date.now();
+    } else {
+      holdCandidateId = null;
+    }
+  }
+
+  function startParty() {
+    partyStarted = true;
+    partyMode = 'auto';
+    autoDj.setEnabled(true);
+    if (!playing) {
+      engine.start();
+      playing = true;
+    }
+    acquireWakeLock();
+  }
+
+  function applyPartyMacros({ energy, brightness }) {
+    lastManualInputMs = Date.now();
+    partyShowHint = false;
+    energyValue = energy;
+    brightnessValue = brightness;
+    junoParams.cutoff = brightness;
+    tb303Params.cutoff = Math.max(0.16, Math.min(0.88, brightness * 0.85));
+    if (drumParams.ch) drumParams.ch.probability = 0.45 + energy * 0.55;
+    if (drumParams.oh) drumParams.oh.level = 0.22 + energy * 0.55;
+    tb303Params.drive = 0.08 + energy * 0.62;
+    tb303Params.envMod = 0.24 + energy * 0.64;
+    evolve = {
+      ...evolve,
+      amount: energy > 0.38 ? Number(((energy - 0.38) * 0.68).toFixed(2)) : 0
+    };
+  }
+
+  function applyPartySpace(val) {
+    lastManualInputMs = Date.now();
+    spaceValue = val;
+    baseReverbMix = Math.min(0.88, val * 1.05);
+    fx.reverbMix = baseReverbMix;
+    fx.delayMix = Math.min(0.82, val * 0.92);
+    junoParams.reverb = Math.min(0.9, val * 1.1);
+    junoParams.delay = Math.min(0.85, val * 0.95);
+  }
+
+  function handlePartyDrop() {
+    lastManualInputMs = Date.now();
+    if (!stemKills.kick) {
+      stemKills.kick = true;
+      engine.setStemKill('kick', true);
+      pendingKickDrop = false;
+      firePartyToast('KICK OUT');
+    } else {
+      if (playing) {
+        pendingKickDrop = true;
+        firePartyToast('DROPPING...');
+      } else {
+        stemKills.kick = false;
+        engine.setStemKill('kick', false);
+        firePartyToast('DROP!');
+        triggerFxVisual('DROP');
+      }
+    }
+  }
+
+  function handlePartyBuild() {
+    lastManualInputMs = Date.now();
+    if (!playing) {
+      engine.start();
+      playing = true;
+    }
+    buildBarsLeft = 2;
+    perfState.roll16 = true;
+    engine.setPerf('roll16', true);
+    fx.djFilter = 0.24;
+    firePartyToast('BUILD');
+    triggerFxVisual('BUILD');
+  }
+
+  function handlePartyWash(active) {
+    lastManualInputMs = Date.now();
+    perfState.wash = active;
+    engine.setPerf('wash', active);
+    if (active) {
+      firePartyToast('WASH');
+      triggerFxVisual('WASH');
+    }
+  }
+
+  function handlePartyTapNote(note) {
+    lastManualInputMs = Date.now();
+    partyShowHint = false;
+    const prev = junoParams.liveChord;
+    junoParams.liveChord = true;
+    handleLiveKey(note.midi, note.degree);
+    junoParams.liveChord = prev;
+  }
+
+  function handlePartyQueueVibe(presetId) {
+    lastManualInputMs = Date.now();
+    if (!playing) {
+      loadPreset(presetId);
+      return;
+    }
+    if (autoDj.queue(presetId, { short: true })) {
+      autoDjStatus = autoDj.getStatus(bpm);
+      firePartyToast('MIXING IN');
+    }
+  }
+
+  function handlePartyFling(presetId) {
+    lastManualInputMs = Date.now();
+    if (!anchorSnapshot) anchorSnapshot = clonePattern(patterns[activePattern]);
+    evolvePatternInPlace(patterns[activePattern], { ...evolve, amount: 0.55 });
+    firePartyToast('FLING!');
+    triggerFxVisual('FLING');
+    if (presetId && presetId !== activePresetId) {
+      handlePartyQueueVibe(presetId);
+    }
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
     }
   }
 
@@ -390,7 +644,7 @@
       }).catch(() => {});
     }
 
-    // QWERTY keyboard handler
+    // Keyboard handler: Party shortcuts when on Vibe Map, QWERTY jam keys in Pro Studio
     const keyMap = ['z', 'x', 'c', 'v', 'b', 'n', 'm', 'a', 's', 'd', 'f', 'g', 'h', 'j'];
     const onKeyDown = (e) => {
       if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
@@ -398,7 +652,42 @@
 
       if (e.code === 'Space') {
         e.preventDefault();
-        togglePlay();
+        if (viewTab === 'party' && !partyStarted) {
+          startParty();
+        } else {
+          togglePlay();
+        }
+        return;
+      }
+
+      if (viewTab === 'party') {
+        if (e.code === 'Tab') {
+          e.preventDefault();
+          setPartyMode(partyMode === 'auto' ? 'manual' : 'auto');
+          return;
+        }
+        const k = e.key.toLowerCase();
+        if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+          if (k === 'f') {
+            toggleFullscreen();
+            return;
+          }
+          if (k === 'd') {
+            if (partyMode === 'auto') setPartyMode('manual');
+            handlePartyDrop();
+            return;
+          }
+          if (k === 'b') {
+            if (partyMode === 'auto') setPartyMode('manual');
+            handlePartyBuild();
+            return;
+          }
+          if (k === 'w') {
+            if (partyMode === 'auto') setPartyMode('manual');
+            handlePartyWash(true);
+            return;
+          }
+        }
         return;
       }
 
@@ -409,14 +698,114 @@
       }
     };
 
+    const onKeyUp = (e) => {
+      if (viewTab === 'party' && e.key.toLowerCase() === 'w') {
+        handlePartyWash(false);
+      }
+    };
+
+    const onVisibility = () => {
+      if (!document.hidden && playing && viewTab === 'party') {
+        acquireWakeLock();
+      }
+    };
+
+    // 3-minute idle fallback from Manual -> Auto so the party never stalls
+    const idleTimerId = setInterval(() => {
+      if (viewTab === 'party' && partyMode === 'manual' && Date.now() - lastManualInputMs >= 180_000) {
+        setPartyMode('auto');
+        firePartyToast('BACK TO AUTO');
+      }
+    }, 10_000);
+
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
+      clearInterval(idleTimerId);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      document.removeEventListener('visibilitychange', onVisibility);
+      wakeLock?.release?.().catch(() => {});
       engine.stop(true);
     };
   });
 </script>
 
+{#if viewTab === 'party'}
+  <div class="party-shell" style="--beat: {partyBeat.toFixed(3)}">
+    <VibeMap
+      mode={partyMode}
+      {playing}
+      {bpm}
+      {rootNote}
+      {scale}
+      {activePresetId}
+      {autoDjStatus}
+      {spaceValue}
+      {fxSignal}
+      washActive={perfState.wash}
+      getAnalyser={() => engine.getAnalyser()}
+      onTakeControl={() => setPartyMode('manual')}
+      onQueueVibe={handlePartyQueueVibe}
+      onMacrosChange={applyPartyMacros}
+      onSpaceChange={applyPartySpace}
+      onTapNote={handlePartyTapNote}
+      onFlingSurprise={handlePartyFling}
+      onHoldChange={(id) => (holdCandidateId = id)}
+      onBeatUpdate={(b) => (partyBeat = b)}
+    />
+    <div class="party-grain"></div>
+    <MapOverlay
+      mode={partyMode}
+      {playing}
+      {bpm}
+      {rootNote}
+      {scale}
+      {activePresetId}
+      {autoDjStatus}
+      {holdCandidateId}
+      {energyValue}
+      {brightnessValue}
+      {spaceValue}
+      kickOut={stemKills.kick}
+      washActive={perfState.wash}
+      buildActive={buildBarsLeft > 0}
+      toastText={partyToast}
+      showHint={partyShowHint && partyStarted}
+      onSetMode={setPartyMode}
+      onTogglePlay={() => {
+        if (!partyStarted) startParty();
+        else togglePlay();
+      }}
+      onTriggerDrop={handlePartyDrop}
+      onTriggerBuild={handlePartyBuild}
+      onSetWash={handlePartyWash}
+      onMixNextNow={() => {
+        if (!playing) startParty();
+        const target = autoDjStatus?.nextPresetId;
+        if (target && target !== activePresetId) {
+          handlePartyQueueVibe(target);
+        }
+      }}
+      onOpenStudio={() => {
+        partyStarted = true;
+        viewTab = 'all';
+      }}
+      onOpenGuide={() => (guideOpen = true)}
+      onToggleFullscreen={toggleFullscreen}
+    />
+    {#if !partyStarted}
+      <StartSplash
+        onStartParty={startParty}
+        onOpenStudio={() => {
+          partyStarted = true;
+          viewTab = 'all';
+        }}
+      />
+    {/if}
+  </div>
+{:else}
 <div class="studio-app">
   <TransportBar
     {playing}
@@ -449,7 +838,7 @@
     <!-- View Switcher Bar + Pattern / Song / EVOLVE Strip -->
     <div class="top-rack">
       <div class="view-tabs" role="tablist" aria-label="Studio Rack View">
-        <button class="tab-btn easy-tab" class:active={viewTab === 'easy'} onclick={() => (viewTab = 'easy')} type="button">✨ EASY VIBE</button>
+        <button class="tab-btn easy-tab" onclick={() => (viewTab = 'party')} type="button">✦ PARTY</button>
         <button class="tab-btn" class:active={viewTab === 'all'} onclick={() => (viewTab = 'all')} type="button">PRO STUDIO</button>
         <button class="tab-btn" class:active={viewTab === '808'} onclick={() => (viewTab = '808')} type="button">TR-808</button>
         <button class="tab-btn" class:active={viewTab === '303'} onclick={() => (viewTab = '303')} type="button">TB-303</button>
@@ -457,8 +846,7 @@
         <button class="tab-btn" class:active={viewTab === 'dj'} onclick={() => (viewTab = 'dj')} type="button">DJ FX</button>
       </div>
 
-      {#if viewTab !== 'easy'}
-        <PatternBar
+      <PatternBar
         {activePattern}
         {queuedPattern}
         {songMode}
@@ -498,59 +886,10 @@
           }
         }}
       />
-      {/if}
     </div>
 
     <!-- Rack Modules -->
     <div class="rack-stack">
-      {#if viewTab === 'easy'}
-        <EasyVibeMode
-          {activePresetId}
-          {playing}
-          {bpm}
-          {rootNote}
-          {scale}
-          {junoParams}
-          {tb303Params}
-          {fx}
-          {evolve}
-          {stemKills}
-          {perfState}
-          hasAnchor={!!anchorSnapshot}
-          onSelectPreset={loadPreset}
-          onTogglePlay={togglePlay}
-          onChangeBpm={(v) => (bpm = v)}
-          onUpdateJuno={(k, v) => (junoParams[k] = v)}
-          onUpdate303={(k, v) => (tb303Params[k] = v)}
-          onUpdateFx={(k, v) => (fx[k] = v)}
-          onUpdateEvolve={(next) => (evolve = next)}
-          onToggleStemKill={(stem) => {
-            stemKills[stem] = !stemKills[stem];
-            engine.setStemKill(stem, stemKills[stem]);
-          }}
-          onSetPerf={(k, v) => {
-            perfState[k] = v;
-            engine.setPerf(k, v);
-          }}
-          onMutateNow={() => {
-            if (!anchorSnapshot) anchorSnapshot = clonePattern(patterns[activePattern]);
-            evolvePatternInPlace(patterns[activePattern], { ...evolve, amount: Math.max(0.45, evolve.amount) });
-            evolvePulse = true;
-            setTimeout(() => (evolvePulse = false), 360);
-          }}
-          onRevertAnchor={() => {
-            if (anchorSnapshot) patterns[activePattern] = clonePattern(anchorSnapshot);
-          }}
-          onPlayChord={(midi, deg) => {
-            const prev = junoParams.liveChord;
-            junoParams.liveChord = true;
-            handleLiveKey(midi, deg);
-            junoParams.liveChord = prev;
-          }}
-          onOpenPro={() => (viewTab = 'all')}
-        />
-      {/if}
-
       {#if viewTab === 'all' || viewTab === 'dj'}
         <DjDeck
           {fx}
@@ -649,8 +988,8 @@
 
   <!-- Sticky Mobile Thumb Dock -->
   <nav class="mobile-dock" aria-label="Mobile Machine Switcher">
-    <button class:active={viewTab === 'easy'} onclick={() => (viewTab = 'easy')} type="button">
-      <span class="dock-dot" style="background: var(--c-yellow)"></span>VIBE
+    <button onclick={() => (viewTab = 'party')} type="button">
+      <span class="dock-dot" style="background: var(--c-yellow)"></span>PARTY
     </button>
     <button class:active={viewTab === '808'} onclick={() => (viewTab = '808')} type="button">
       <span class="dock-dot" style="background: var(--c-orange)"></span>808
@@ -665,17 +1004,23 @@
       <span class="dock-dot" style="background: var(--c-magenta)"></span>DJ FX
     </button>
   </nav>
-
-  <GuideModal
-    open={guideOpen}
-    onClose={() => (guideOpen = false)}
-    onTryEasy={() => (viewTab = 'easy')}
-    onLoadTycho={() => {
-      loadPreset('coastline');
-      if (!playing) togglePlay();
-    }}
-  />
 </div>
+{/if}
+
+<GuideModal
+  open={guideOpen}
+  mode={viewTab === 'party' ? 'party' : 'studio'}
+  onClose={() => (guideOpen = false)}
+  onTryParty={() => (viewTab = 'party')}
+  onOpenStudio={() => {
+    partyStarted = true;
+    viewTab = 'all';
+  }}
+  onLoadTycho={() => {
+    loadPreset('coastline');
+    if (!playing) startParty();
+  }}
+/>
 
 <style>
   .studio-app {
@@ -726,10 +1071,13 @@
     box-shadow: 0 0 14px rgba(0, 229, 255, 0.22);
   }
 
-  .tab-btn.easy-tab.active {
-    background: linear-gradient(135deg, rgba(255, 140, 26, 0.24), rgba(255, 46, 151, 0.2));
-    border-color: var(--c-orange);
+  .tab-btn.easy-tab {
+    background: linear-gradient(135deg, rgba(255, 140, 26, 0.16), rgba(255, 46, 151, 0.14));
+    border-color: rgba(255, 140, 26, 0.5);
     color: #ffd426;
+  }
+
+  .tab-btn.easy-tab:hover {
     box-shadow: 0 0 16px rgba(255, 140, 26, 0.28);
   }
 

@@ -1,0 +1,33 @@
+/* Vibe Map Party Mode tokens & utilities — scoped so Pro Studio (app.css) stays untouched */
+
+.party-shell {
+  --party-bg: #06060b;
+  --party-ink: #ffffff;
+  --party-muted: rgba(255, 255, 255, 0.65);
+  --party-glass: rgba(18, 16, 28, 0.56);
+  --party-border: rgba(255, 255, 255, 0.16);
+  --party-font: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue', sans-serif;
+  --beat: 0;
+
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--party-bg);
+  color: var(--party-ink);
+  font-family: var(--party-font);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.party-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.08;
+  mix-blend-mode: overlay;
+  z-index: 1;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}

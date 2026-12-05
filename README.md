@@ -4,13 +4,13 @@ A futuristic, zero-dependency **1980–84 analog groovebox & evolving live DJ wo
 
 **Live Demo:** [https://johngribbin.github.io/808/](https://johngribbin.github.io/808/)
 
-![808 // STUDIO Easy Vibe Mode — Coastline Tycho Sunset](docs/screenshots/easy-vibe-mode.png)
+![808 // STUDIO Party Mode — Vibe Map](docs/screenshots/party-vibe-map.png)
 
 ---
 
 ## Highlights
 
-- **Beginner-Friendly ✨ Easy Vibe Mode + Full Pro Studio** — Opens straight into plain-English Mood Cards (*Coastline*, *Golden Hour*, *Hawkins Lab*, *Planet Rock*, *Evolving Poly*, *Acid 1988*), 5 intuitive mood sliders (*Brightness*, *Tape Warmth*, *Dreamy Space*, *Auto-Evolve*, *Speed*), live DJ buttons, and zero-wrong-notes 1-Finger Chord Pads — then switch to **PRO STUDIO** in one click for the full hardware rack.
+- **✦ Party Mode (Vibe Map) + Full Pro Studio** — Opens straight into a full-screen luminous **Vibe Map** built for parties: in **AUTO**, the light drifts between six moods and runs real phrase-aligned DJ mixes (low-pass filter sweeps, stem drops, smooth tempo ramps, zero key clashes). Touch the map anytime to flip to **MANUAL** — drag the light to shape energy & brightness immediately, hold inside a new glow to mix, tap empty space for zero-wrong-notes chords, scroll for space/reverb, fling for a surprise, or hit **Drop / Build / Wash**. Click **Studio ⚙** anytime for the full hardware rack.
 - **100% Synthesized Pure Web Audio Engine** — No external audio libraries and zero WAV downloads. Every drum hit, acid/Moog filter sweep, stereo chorus modulation, tape wow & flutter pitch drift, ping-pong delay, and plate reverb impulse is synthesized live in real time.
 - **The 1980–84 Roland Golden Triad** — **TR-808** Rhythm Composer + **TB-303** Acid / Warm Moog (`TRI`) Bass Line + **Juno-60** Poly-Synth, Stereo BBD Chorus, Tape Drift & Arpeggiator locked to one sample-accurate master clock.
 - **Built for Live DJs, Chillwave & Evolving Sets** — From sun-drenched **Tycho / Boards of Canada** `Lydian` & `Major` `add9`/`maj9` tape chillwave to polymetric (`2–16`) club grooves with the **EVOLVE** auto-mutation engine, quantized `A–D` pattern queueing, zero-click **Stem Kills**, a 2D **XY Performance Pad**, and holdable **Fill / Roll / Hyper / Dub Wash / Half-Time** pads.
